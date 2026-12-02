@@ -7,10 +7,11 @@ MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024
 
 
 class ApplySerializer(serializers.Serializer):
-    full_name = serializers.CharField(max_length=100)
-    email = serializers.EmailField(max_length=150)
     job_id = serializers.UUIDField()
     resume_file = serializers.FileField()
+    full_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    # Required when the candidate's account has no password yet.
+    password = serializers.CharField(required=False, trim_whitespace=False)
 
     def validate_job_id(self, value):
         if not JobPosition.objects.filter(id=value).exists():

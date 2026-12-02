@@ -134,6 +134,10 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Per-IP limit on candidate sign-in endpoints (password guesses, code requests).
+    'DEFAULT_THROTTLE_RATES': {
+        'candidate_auth': env('CANDIDATE_AUTH_THROTTLE', default='20/min'),
+    },
 }
 
 SPECTACULAR_SETTINGS = {

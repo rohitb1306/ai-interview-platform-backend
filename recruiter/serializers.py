@@ -191,9 +191,11 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     resume_url = serializers.SerializerMethodField()
     sessions = SessionAdminSerializer(many=True)
     active_invite_expires_at = serializers.SerializerMethodField()
+    duplicate_of_id = serializers.UUIDField(allow_null=True, read_only=True)
 
     class Meta(ApplicationListSerializer.Meta):
         fields = ApplicationListSerializer.Meta.fields + [
+            "duplicate_of_id",
             "gap_analysis",
             "extracted_text",
             "resume_url",

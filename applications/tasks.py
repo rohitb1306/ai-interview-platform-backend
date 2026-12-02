@@ -10,8 +10,25 @@ from django.utils import timezone
 from llm import get_llm
 from llm.similarity import cosine_similarity
 
+from .dedup import hash_resume_text
 from .models import Application, ApplicationStatus
 from .text_extraction import extract_resume_text
+
+
+def find_earlier_duplicate(application):
+    """An earlier application to the same role, from another candidate, with the same resume text."""
+    if not application.text_hash:
+        return None
+    return (
+        Application.objects.filter(
+            job_position_id=application.job_position_id,
+            text_hash=application.text_hash,
+            created_at__lt=application.created_at,
+        )
+        .exclude(candidate_id=application.candidate_id)
+        .order_by("created_at")
+        .first()
+    )
 
 
 def issue_interview_token(application):
@@ -38,7 +55,16 @@ def parse_and_screen_resume(application_id):
 
     text = extract_resume_text(application.resume_file.path)
     application.extracted_text = text
-    application.save(update_fields=["extracted_text"])
+    application.text_hash = hash_resume_text(text)
+    application.duplicate_of = find_earlier_duplicate(application)
+    if application.duplicate_of:
+        # Hold for a recruiter instead of screening: no LLM spend, no interview link.
+        application.status = ApplicationStatus.DUPLICATE
+        application.save(
+            update_fields=["extracted_text", "text_hash", "duplicate_of", "status"]
+        )
+        return
+    application.save(update_fields=["extracted_text", "text_hash", "duplicate_of"])
 
     llm = get_llm()
     resume_embedding = llm.embed(text)
